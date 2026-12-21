@@ -58,10 +58,16 @@ function Find-Control([string]$label,[string[]]$names,[string]$id,[object]$type)
    if($found.Count -gt 1){throw ('Ambiguous production UI target: '+$label)}
  }
 }
-function Click-Control($node){
- $p=$null
- if(!$node.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern,[ref]$p)){throw 'Button lacks UI Automation InvokePattern.'}
- $p.Invoke()
+function Click-Control([string]$label,[string[]]$names,[string]$id){
+ $null=Await ('Invoke production control: '+$label) {
+  $node=Find-Control $label $names $id $T::Button
+  $p=$null
+  try {
+   if(!$node.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern,[ref]$p)){return $false}
+   $p.Invoke()
+   return $true
+  } catch [System.Windows.Automation.ElementNotAvailableException] {return $false}
+ }
 }
 function Set-Control($node,[string]$value){
  $p=$null
@@ -90,12 +96,12 @@ function New-Account([string]$name){
  Set-Control (Find-Control 'New-account username' @('Username') 'localUsername' $T::Edit) $name
  Set-Control (Find-Control 'New-account password' @('Password') 'authPassword' $T::Edit) $syntheticPass
  Set-Control (Find-Control 'New-account password confirmation' @('Confirm password') 'authConfirmation' $T::Edit) $syntheticPass
- Click-Control (Find-Control 'Create account' @('Create account') 'welcomeEnter' $T::Button)
+ Click-Control 'Create account' @('Create account') 'welcomeEnter'
  $null=Await 'Native local account commit' {Test-Path -LiteralPath (Join-Path $profilePath 'Oturum\admin.json') -PathType Leaf}
  $null=Find-Control 'Unlocked workspace' @('Accounting') 'ledgerLink' $T::Button
 }
 function Open-Ledger {
- Click-Control (Find-Control 'Accounting' @('Accounting') 'ledgerLink' $T::Button)
+ Click-Control 'Accounting' @('Accounting') 'ledgerLink'
 }
 function Read-SeededBalance {
  $null=Await 'Recorded TRY balance shown in reopened production ledger' {
@@ -112,10 +118,10 @@ try {
  Start-Owned
  New-Account 'ci-board-first'
  Write-Host 'PASS fresh local account via production UI.'
- Click-Control (Find-Control 'Sidebar add project' @('Add project') 'plus' $T::Button)
+ Click-Control 'Sidebar add project' @('Add project') 'plus'
  Set-Control (Find-Control 'Project name' @('Project name') '' $T::Edit) $fixture
  # After dialog opening locate submit only within the modal (background may still expose "Add project").
- Click-Control (Find-Control 'Submit new project' @('Add project') '' $T::Button)
+ Click-Control 'Submit new project' @('Add project') ''
  $projectsFile=Join-Path $profilePath 'Data\Veri\projects.json'
  # Do not open the live data file while an atomic replacement may be pending.
  $null=Await 'Project opened in the production UI after native save' {
@@ -127,8 +133,8 @@ try {
    $false
  }
  Write-Host 'PASS synthetic project saved and opened via production UI.'
- Click-Control (Find-Control 'Local data' @('Local data','Local data and backups') '' $T::Button)
- Click-Control (Find-Control 'Create board backup' @('Create backup') '' $T::Button)
+ Click-Control 'Local data' @('Local data','Local data and backups') ''
+ Click-Control 'Create board backup' @('Create backup') ''
  $board=Await 'Production three-file backup' {
   $path=Join-Path $profilePath 'Data\Yedekler'
   if(Test-Path -LiteralPath $path){
@@ -139,17 +145,17 @@ try {
   }
  }
  Write-Host 'PASS native board created a complete three-file backup.'
- Click-Control (Find-Control 'Close local data dialog' @('Close') '' $T::Button)
+ Click-Control 'Close local data dialog' @('Close') ''
  Open-Ledger
- Click-Control (Find-Control 'Opening balance editor' @('Enter opening balance','Enter opening balances','Opening balance') '' $T::Button)
+ Click-Control 'Opening balance editor' @('Enter opening balance','Enter opening balances','Opening balance') ''
  $amount=Find-Control 'TRY opening balance' @('TRY','Turkish lira') '' $T::Edit
  Set-Control $amount '120.50'
- Click-Control (Find-Control 'Save opening balance' @('Save') '' $T::Button)
+ Click-Control 'Save opening balance' @('Save') ''
  $bookPath=Join-Path $profilePath 'Data\Muhasebe\Defter.json'
  Read-SeededBalance
- Click-Control (Find-Control 'Accounting settings tab' @('Settings') '' $T::Button)
- Click-Control (Find-Control 'Back up ledger' @('Back up ledger') '' $T::Button)
  Write-Host 'PASS recorded synthetic TRY balance via production UI.'
+ Click-Control 'Accounting settings tab' @('Settings') ''
+ Click-Control 'Back up ledger' @('Back up ledger') ''
  $ledger=Await 'Production ledger backup written' {
   $path=Join-Path $profilePath 'Data\Muhasebe\Yedek'
   if(Test-Path -LiteralPath $path){Get-ChildItem -LiteralPath $path -File -Filter '*.json' | Select-Object -First 1}
