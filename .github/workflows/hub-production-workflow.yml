@@ -1,15 +1,22 @@
-name: Exact reviewed main ZIP workflow
+name: Verify tagged or publicly downloaded Hub production ZIP
 on:
   push:
     branches: [verification/hub-v0.1.1-production-workflow]
     paths: ['.github/workflows/hub-production-workflow.yml', 'test-production-workflow.ps1']
+
 permissions:
   actions: read
+  attestations: read
   contents: read
+
 env:
-  EXPECTED_MAIN: 'ec6a72c430380f8226e8035e26336df5ed97caf4'
-  EXPECTED_MAIN_RUN: '50915514300'
-  EXPECTED_SHA256: '314a547a9bb42bcf30f91e5487d3ceb4ab3bd121758e88c8dcccbba7c867ba00'
+  # Pin reviewed, immutable inputs for the selected verification phase.
+  PHASE: 'tag'
+  EXPECTED_TAG: 'v0.1.1'
+  EXPECTED_COMMIT: 'ec6a72c430380f8226e8035e26336df5ed97caf4'
+  EXPECTED_TAG_RUN: '50927730213'
+  EXPECTED_ZIP_SHA256: '128b4f447b5d002b22ccf9be8350897955b8acc5bd6a364763ebbbc2876376af'
+
 jobs:
   exact-production-zip:
     runs-on: windows-2022
@@ -18,37 +25,87 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verify reviewed main and exact packaging job
+      - name: Confirm immutable tag run and exact repository
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $repo = 'aliceinchainsz-hue/zentra-hub-community'
-          if ($env:GITHUB_REPOSITORY -cne $repo) { throw 'Unexpected proof repository.' }
-          $main = gh api "repos/$repo/branches/main" | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or !$main.protected -or $main.commit.sha -cne $env:EXPECTED_MAIN) { throw 'Reviewed protected main has changed.' }
-          $run = gh api "repos/$repo/actions/runs/$env:EXPECTED_MAIN_RUN" | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $run.repository.full_name -cne $repo -or $run.head_branch -cne 'main' -or
-              $run.head_sha -cne $env:EXPECTED_MAIN -or $run.event -cne 'push' -or
-              $run.path -cnotin @('.github/workflows/windows-build.yml','.github/workflows/windows-build.yml@refs/heads/main')) { throw 'Unexpected reviewed main workflow run.' }
-          $jobs = gh api "repos/$repo/actions/runs/$env:EXPECTED_MAIN_RUN/jobs" | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot read packaging job status.' }
-          $packaging = @($jobs.jobs | Where-Object { $_.name -ceq 'Build, test and package Windows executable' -and $_.head_sha -ceq $env:EXPECTED_MAIN -and $_.conclusion -ceq 'success' })
-          if ($packaging.Count -ne 1) { throw 'Expected the successful packaging job for exact reviewed main.' }
-          # This independent clean-run proof does not replace the source run's required aggregate,
-          # or claim any tag attestation or published Release provenance.
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+          $repo = $env:GITHUB_REPOSITORY
+          $tag = $env:EXPECTED_TAG
+          $sha = $env:EXPECTED_COMMIT
+          if ($repo -cne 'aliceinchainsz-hue/zentra-hub-community' -or $tag -cne 'v0.1.1' -or
+              $env:PHASE -cnotin @('tag','published') -or $sha -cnotmatch '^[0-9a-f]{40}$' -or
+              $env:EXPECTED_TAG_RUN -notmatch '^[1-9][0-9]{0,19}$' -or
+              $env:EXPECTED_ZIP_SHA256 -cnotmatch '^[0-9a-f]{64}$') { throw 'Unreviewed verification inputs.' }
+          function Read-GhJson([string]$path) {
+            $out = gh api $path
+            if ($LASTEXITCODE -ne 0) { throw 'GitHub source identity lookup failed.' }
+            return ($out | ConvertFrom-Json)
+          }
+          $ref = "refs/tags/$tag"
+          $obj = (Read-GhJson "repos/$repo/git/ref/tags/$tag").object
+          for ($i = 0; $i -lt 4 -and $obj.type -ceq 'tag'; $i++) {
+            if ($obj.sha -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid annotated tag object.' }
+            $obj = (Read-GhJson "repos/$repo/git/tags/$($obj.sha)").object
+          }
+          if ($obj.type -cne 'commit' -or $obj.sha -cne $sha) { throw 'Tag does not resolve to the reviewed source commit.' }
+          $run = Read-GhJson "repos/$repo/actions/runs/$env:EXPECTED_TAG_RUN"
+          if ($run.repository.full_name -cne $repo -or $run.event -cne 'push' -or
+              $run.head_branch -cne $tag -or $run.head_sha -cne $sha -or $run.conclusion -cne 'success' -or
+              $run.path -cnotin @('.github/workflows/windows-build.yml',".github/workflows/windows-build.yml@$ref")) {
+            throw 'Expected successful Windows workflow from the reviewed release tag.'
+          }
+      - name: Download the exact tag-built artifact before publication
+        if: env.PHASE == 'tag'
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
         with:
           name: zentra-hub-windows-release
-          path: main-artifact
-          run-id: ${{ env.EXPECTED_MAIN_RUN }}
+          path: release-input
+          run-id: ${{ env.EXPECTED_TAG_RUN }}
           github-token: ${{ github.token }}
-      - name: Run main ZIP native clean profile and backup restore
+      - name: Download published GitHub Release assets without credentials
+        if: env.PHASE == 'published'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = $env:GITHUB_REPOSITORY
+          $tag = $env:EXPECTED_TAG
+          $zip = "Zentra-Hub-$tag-Windows-x64.zip"
+          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/tags/$tag" -Headers @{Accept='application/vnd.github+json'} -TimeoutSec 25
+          if ($release.tag_name -cne $tag -or $release.draft -or $release.prerelease -or !$release.published_at) {
+            throw 'Expected a published, non-prerelease GitHub Release.'
+          }
+          New-Item -ItemType Directory -Path 'release-input' | Out-Null
+          foreach ($name in $zip,'SHA256SUMS.txt') {
+            $assetUrl = "https://github.com/$repo/releases/download/$tag/$name"
+            $matches = @($release.assets | Where-Object { $_.name -ceq $name -and $_.state -ceq 'uploaded' -and $_.browser_download_url -ceq $assetUrl })
+            if ($matches.Count -ne 1) { throw 'Expected a unique matching asset at the public download URL.' }
+            if ($name -eq $zip -and $matches[0].digest -and $matches[0].digest -cne ('sha256:'+$env:EXPECTED_ZIP_SHA256)) {
+              throw 'GitHub published ZIP asset digest differs from the reviewed tag artifact.'
+            }
+            curl.exe --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --retry 2 --max-time 60 --output "release-input/$name" $assetUrl
+            if ($LASTEXITCODE -ne 0) { throw 'Anonymous public asset download failed.' }
+          }
+      - name: Verify ZIP, checksum manifest and signed origin
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = "Zentra-Hub-$env:EXPECTED_TAG-Windows-x64.zip"
+          $archive = Join-Path 'release-input' $zip
+          $rows = @(Get-Content -LiteralPath 'release-input/SHA256SUMS.txt')
+          $line = "$env:EXPECTED_ZIP_SHA256  $zip"
+          if ($rows.Count -ne 1 -or $rows[0] -cne $line -or
+              (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ine $env:EXPECTED_ZIP_SHA256) {
+            throw 'Checksum manifest, ZIP bytes, and reviewed tag artifact must agree.'
+          }
+          gh attestation verify $archive --repo $env:GITHUB_REPOSITORY --signer-workflow "$env:GITHUB_REPOSITORY/.github/workflows/windows-build.yml" --source-ref "refs/tags/$env:EXPECTED_TAG" --source-digest $env:EXPECTED_COMMIT --deny-self-hosted-runners
+          if ($LASTEXITCODE -ne 0) { throw 'Release tag ZIP attestation failed.' }
+      - name: Run native clean profile and backup/restore acceptance
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $zip = 'Zentra-Hub-v0.1.1-Windows-x64.zip'
-          $rows = @(Get-Content -LiteralPath 'main-artifact/SHA256SUMS.txt')
-          if ($rows.Count -ne 1 -or $rows[0] -cne ($env:EXPECTED_SHA256 + '  ' + $zip)) { throw 'Unexpected artifact manifest.' }
-          .\test-production-workflow.ps1 -Archive (Join-Path 'main-artifact' $zip) -Sha256 $env:EXPECTED_SHA256
+          $archive = Join-Path 'release-input' "Zentra-Hub-$env:EXPECTED_TAG-Windows-x64.zip"
+          .\test-production-workflow.ps1 -Archive $archive -Sha256 $env:EXPECTED_ZIP_SHA256
