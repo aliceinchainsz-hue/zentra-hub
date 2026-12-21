@@ -116,8 +116,14 @@ try {
  # After dialog opening locate submit only within the modal (background may still expose "Add project").
  Click-Control (Find-Control 'Submit new project' @('Add project') '' $T::Button)
  $projectsFile=Join-Path $profilePath 'Data\Veri\projects.json'
- $null=Await 'Production synthetic project persisted' {
-  (Test-Path -LiteralPath $projectsFile) -and (Get-Content -LiteralPath $projectsFile -Raw).Contains($fixture)
+ # Do not open the live data file while an atomic replacement may be pending.
+ $null=Await 'Project opened in the production UI after native save' {
+   $window=Get-Window
+   if(!$window){return $false}
+   foreach($node in $window.FindAll($tree,$always)){
+     if(!$node.Current.IsOffscreen -and $node.Current.Name -ceq $fixture){return $true}
+   }
+   $false
  }
  Click-Control (Find-Control 'Local data' @('Local data','Local data and backups') '' $T::Button)
  Click-Control (Find-Control 'Create board backup' @('Create backup') '' $T::Button)
@@ -138,9 +144,7 @@ try {
  Set-Control $amount '120.50'
  Click-Control (Find-Control 'Save opening balance' @('Save') '' $T::Button)
  $bookPath=Join-Path $profilePath 'Data\Muhasebe\Defter.json'
- $null=Await 'Native recorded TRY amount' {
-  (Test-Path -LiteralPath $bookPath) -and ((Get-Content -LiteralPath $bookPath -Raw | ConvertFrom-Json).opening.TRY -eq 12050)
- }
+ Read-SeededBalance
  Click-Control (Find-Control 'Accounting settings tab' @('Settings') '' $T::Button)
  Click-Control (Find-Control 'Back up ledger' @('Back up ledger') '' $T::Button)
  $ledger=Await 'Production ledger backup written' {
@@ -150,6 +154,9 @@ try {
  $boardRel=$board.FullName.Substring($profilePath.Length+1)
  $ledgerRel=$ledger.FullName.Substring($profilePath.Length+1)
  Stop-Owned
+ $savedBoard=Get-Content -LiteralPath $projectsFile -Raw | ConvertFrom-Json
+ $savedLedger=Get-Content -LiteralPath $bookPath -Raw | ConvertFrom-Json
+ if($fixture -cnotin $savedBoard.projects.name -or $savedLedger.opening.TRY -ne 12050){throw 'Expected synthetic state missing from the closed production profile.'}
  $previous=Join-Path (Split-Path -Parent $profilePath) ('Zentra Hub CI old '+[Guid]::NewGuid().ToString('N'))
  if(!(Test-Path -LiteralPath $profilePath) -or (Test-Path -LiteralPath $previous)){throw 'Unsafe disposable-profile path.'}
  Move-Item -LiteralPath $profilePath -Destination $previous
