@@ -1,7 +1,8 @@
 ﻿[CmdletBinding()]
 param(
   [Parameter(Mandatory)][string]$Archive,
-  [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{64}$')][string]$Sha256
+  [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{64}$')][string]$Sha256,
+  [Parameter(Mandatory)][ValidateSet('Export','Restore')][string]$Phase
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
@@ -118,7 +119,12 @@ function Read-SeededBalance {
    $false
  }
 }
+$transfer=Join-Path $env:RUNNER_TEMP 'hub-synthetic-transfer'
+$boardNames=@('projects.json','milestones.json','notes.json')
+$dataNames=@($boardNames+@('Defter.json'))
 try {
+ if($Phase -ceq 'Export'){
+  if(Test-Path -LiteralPath $transfer){throw 'Expected an unused synthetic transfer directory.'}
  Start-Owned
  New-Account 'ci-board-first'
  Write-Host 'PASS fresh local account via production UI.'
@@ -165,46 +171,58 @@ try {
   if(Test-Path -LiteralPath $path){Get-ChildItem -LiteralPath $path -File -Filter '*.json' | Select-Object -First 1}
  }
  Write-Host 'PASS native ledger backup file written.'
- $boardRel=$board.FullName.Substring($profilePath.Length+1)
- $ledgerRel=$ledger.FullName.Substring($profilePath.Length+1)
  Stop-Owned
  $savedBoard=Get-Content -LiteralPath $projectsFile -Raw | ConvertFrom-Json
  $savedLedger=Get-Content -LiteralPath $bookPath -Raw | ConvertFrom-Json
  if($fixture -cnotin $savedBoard.projects.name -or $savedLedger.opening.TRY -ne 12050){throw 'Expected synthetic state missing from the closed production profile.'}
- $previous=Join-Path (Split-Path -Parent $profilePath) ('Zentra Hub CI old '+[Guid]::NewGuid().ToString('N'))
- if(!(Test-Path -LiteralPath $profilePath) -or (Test-Path -LiteralPath $previous)){throw 'Unsafe disposable-profile path.'}
- $sourceItem=Get-Item -LiteralPath $profilePath -Force
- if($sourceItem.FullName -ine $profilePath -or ($sourceItem.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Resolved synthetic profile was not a real directory.'}
- $localData=[Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
- if((Split-Path -Parent ([IO.Path]::GetFullPath($previous))) -ine $localData -or (Split-Path -Parent $sourceItem.FullName) -ine $localData){throw 'Resolved profile is outside the approved ephemeral runner location.'}
- $null=Await 'WebView child exit and same-volume synthetic-profile rename' {
-   try {
-     [IO.Directory]::Move($sourceItem.FullName,$previous)
-     return $true
-   } catch [IO.IOException] {return $false} catch [UnauthorizedAccessException] {return $false}
- } 45
- if((Test-Path -LiteralPath $profilePath) -or !(Test-Path -LiteralPath $previous -PathType Container)){throw 'Could not establish the pristine restore profile.'}
- $restoreBoard=Join-Path $profilePath 'Data\Veri'
- $restoreLedger=Join-Path $profilePath 'Data\Muhasebe'
- New-Item -ItemType Directory -Path $restoreBoard,$restoreLedger | Out-Null
- foreach($n in 'projects.json','milestones.json','notes.json'){
-  Copy-Item -LiteralPath (Join-Path (Join-Path $previous $boardRel) $n) -Destination (Join-Path $restoreBoard $n)
- }
- Copy-Item -LiteralPath (Join-Path $previous $ledgerRel) -Destination (Join-Path $restoreLedger 'Defter.json')
- Start-Owned
- New-Account 'ci-board-restored'
- $null=Await 'Project loaded by production UI after backup restore' {
+  New-Item -ItemType Directory -Path $transfer | Out-Null
+  foreach($n in $boardNames){
+   Copy-Item -LiteralPath (Join-Path $board.FullName $n) -Destination (Join-Path $transfer $n)
+  }
+  Copy-Item -LiteralPath $ledger.FullName -Destination (Join-Path $transfer 'Defter.json')
+  $backedBoard=Get-Content -LiteralPath (Join-Path $transfer 'projects.json') -Raw | ConvertFrom-Json
+  $backedLedger=Get-Content -LiteralPath (Join-Path $transfer 'Defter.json') -Raw | ConvertFrom-Json
+  if($fixture -cnotin $backedBoard.projects.name -or $backedLedger.opening.TRY -ne 12050){throw 'Synthetic backup contents differ from saved state.'}
+  $hashes=[ordered]@{}
+  foreach($n in $dataNames){$hashes[$n]=(Get-FileHash -LiteralPath (Join-Path $transfer $n)).Hash.ToLowerInvariant()}
+  [ordered]@{schema=1;fixture=$fixture;balanceMinor=12050;archiveSha256=$Sha256;files=$hashes} | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $transfer 'proof.json') -Encoding UTF8
+  Write-Output ('PASS public production ZIP '+$Sha256+': new account, project, TRY 120.50, and both backed-up states verified.')
+ } else {
+  $incoming=@(Get-ChildItem -LiteralPath $transfer -Force)
+  $wanted=@($dataNames+@('proof.json'))
+  if($incoming.Count -ne $wanted.Count -or @($incoming | Where-Object { $_.Name -cnotin $wanted -or $_.PSIsContainer -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) }).Count){
+   throw 'Unexpected or unsafe diagnostic transfer files.'
+  }
+  $test=Get-Content -LiteralPath (Join-Path $transfer 'proof.json') -Raw | ConvertFrom-Json
+  if($test.schema -ne 1 -or $test.fixture -cnotmatch '^CI synthetic project [a-f0-9]{8}$' -or $test.balanceMinor -ne 12050 -or $test.archiveSha256 -cne $Sha256 -or @($test.files.PSObject.Properties).Count -ne 4){throw 'Synthetic transfer receipt is invalid.'}
+  foreach($n in $dataNames){
+   if(!$test.files.PSObject.Properties[$n] -or (Get-FileHash -LiteralPath (Join-Path $transfer $n)).Hash -ine $test.files.PSObject.Properties[$n].Value){
+    throw 'Verified source backup bytes changed before restore.'
+   }
+  }
+  if(Test-Path -LiteralPath $profilePath){throw 'Second Windows runner is not a pristine application profile.'}
+  $restoreBoard=Join-Path $profilePath 'Data\Veri'
+  $restoreLedger=Join-Path $profilePath 'Data\Muhasebe'
+  New-Item -ItemType Directory -Path $restoreBoard,$restoreLedger | Out-Null
+  foreach($n in $boardNames){Copy-Item -LiteralPath (Join-Path $transfer $n) -Destination (Join-Path $restoreBoard $n)}
+  Copy-Item -LiteralPath (Join-Path $transfer 'Defter.json') -Destination (Join-Path $restoreLedger 'Defter.json')
+  $fixture=$test.fixture
+  Start-Owned
+  New-Account 'ci-board-restored'
+  $null=Await 'Restored project visible in public production UI' {
    $window=Get-Window
    if(!$window){return $false}
    foreach($node in $window.FindAll($tree,$always)){
     if(!$node.Current.IsOffscreen -and $node.Current.Name -like ($fixture+'*')){return $true}
    }
    $false
+  }
+  Open-Ledger
+  Read-SeededBalance
+  Stop-Owned
+  Write-Output ('PASS public production ZIP '+$Sha256+': separate fresh hosted Windows runner restored both verified backups and displayed the exact project and TRY 120.50.')
  }
- Open-Ledger
- Read-SeededBalance
- Stop-Owned
- Write-Output ('PASS production ZIP '+$Sha256+': new account, native project, board and ledger backups, second-profile restore with UI readback.')
+
 } catch {
  Write-Warning $_.Exception.Message
  $window=$null

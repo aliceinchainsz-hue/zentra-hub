@@ -103,9 +103,56 @@ jobs:
           }
           gh attestation verify $archive --repo $env:GITHUB_REPOSITORY --signer-workflow "$env:GITHUB_REPOSITORY/.github/workflows/windows-build.yml" --source-ref "refs/tags/$env:EXPECTED_TAG" --source-digest $env:EXPECTED_COMMIT --deny-self-hosted-runners
           if ($LASTEXITCODE -ne 0) { throw 'Release tag ZIP attestation failed.' }
-      - name: Run native clean profile and backup/restore acceptance
+      - name: Run native clean-profile and export synthetic backups
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           $archive = Join-Path 'release-input' "Zentra-Hub-$env:EXPECTED_TAG-Windows-x64.zip"
-          .\test-production-workflow.ps1 -Archive $archive -Sha256 $env:EXPECTED_ZIP_SHA256
+          .\test-production-workflow.ps1 -Archive $archive -Sha256 $env:EXPECTED_ZIP_SHA256 -Phase Export
+      - name: Transfer only documented synthetic backup files
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: verified-synthetic-hub-backups
+          path: ${{ runner.temp }}/hub-synthetic-transfer/
+          retention-days: 1
+          if-no-files-found: error
+  exact-fresh-runner-restore:
+    needs: exact-production-zip
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: verified-synthetic-hub-backups
+          path: ${{ runner.temp }}/hub-synthetic-transfer/
+      - name: Download the same public ZIP anonymously on a second clean Windows runner
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if($env:PHASE -cne 'published'){throw 'This two-runner proof requires the public release.'}
+          $repo='aliceinchainsz-hue/zentra-hub-community'
+          $tag=$env:EXPECTED_TAG
+          $zip="Zentra-Hub-$tag-Windows-x64.zip"
+          New-Item -ItemType Directory -Path 'release-input' | Out-Null
+          foreach($name in @($zip,'SHA256SUMS.txt')){
+            curl.exe --proto '=https' --proto-redir '=https' --location --fail --silent --show-error --retry 2 --max-time 60 --output "release-input/$name" "https://github.com/$repo/releases/download/$tag/$name"
+            if($LASTEXITCODE){throw 'Anonymous public asset download failed.'}
+          }
+          $archive=Join-Path 'release-input' $zip
+          $rows=@(Get-Content -LiteralPath 'release-input/SHA256SUMS.txt')
+          if($rows.Count -ne 1 -or $rows[0] -cne ($env:EXPECTED_ZIP_SHA256+'  '+$zip) -or (Get-FileHash -LiteralPath $archive).Hash -ine $env:EXPECTED_ZIP_SHA256){
+            throw 'Second runner Windows ZIP does not match the reviewed archive.'
+          }
+          gh attestation verify $archive --repo $repo --signer-workflow "$repo/.github/workflows/windows-build.yml" --source-ref "refs/tags/$tag" --source-digest $env:EXPECTED_COMMIT --deny-self-hosted-runners
+          if($LASTEXITCODE){throw 'Second runner signed provenance verification failed.'}
+      - name: Restore both backups and confirm the values in the public production UI
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $archive=Join-Path 'release-input' "Zentra-Hub-$env:EXPECTED_TAG-Windows-x64.zip"
+          .\test-production-workflow.ps1 -Archive $archive -Sha256 $env:EXPECTED_ZIP_SHA256 -Phase Restore
