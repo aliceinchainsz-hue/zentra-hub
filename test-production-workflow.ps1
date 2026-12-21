@@ -173,7 +173,17 @@ try {
  if($fixture -cnotin $savedBoard.projects.name -or $savedLedger.opening.TRY -ne 12050){throw 'Expected synthetic state missing from the closed production profile.'}
  $previous=Join-Path (Split-Path -Parent $profilePath) ('Zentra Hub CI old '+[Guid]::NewGuid().ToString('N'))
  if(!(Test-Path -LiteralPath $profilePath) -or (Test-Path -LiteralPath $previous)){throw 'Unsafe disposable-profile path.'}
- Move-Item -LiteralPath $profilePath -Destination $previous
+ $sourceItem=Get-Item -LiteralPath $profilePath -Force
+ if($sourceItem.FullName -ine $profilePath -or ($sourceItem.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Resolved synthetic profile was not a real directory.'}
+ $localData=[Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+ if((Split-Path -Parent ([IO.Path]::GetFullPath($previous))) -ine $localData -or (Split-Path -Parent $sourceItem.FullName) -ine $localData){throw 'Resolved profile is outside the approved ephemeral runner location.'}
+ $null=Await 'WebView child exit and same-volume synthetic-profile rename' {
+   try {
+     [IO.Directory]::Move($sourceItem.FullName,$previous)
+     return $true
+   } catch [IO.IOException] {return $false} catch [UnauthorizedAccessException] {return $false}
+ } 45
+ if((Test-Path -LiteralPath $profilePath) -or !(Test-Path -LiteralPath $previous -PathType Container)){throw 'Could not establish the pristine restore profile.'}
  $restoreBoard=Join-Path $profilePath 'Data\Veri'
  $restoreLedger=Join-Path $profilePath 'Data\Muhasebe'
  New-Item -ItemType Directory -Path $restoreBoard,$restoreLedger | Out-Null
