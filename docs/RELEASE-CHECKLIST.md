@@ -11,7 +11,7 @@ A source branch, a tag, and a published release are different things. Do not rep
 
 ## Windows installer-free ZIP
 
-The Windows workflow builds and tests the exact tagged commit. On every successful build it then packages the tested run's production output and, for tags, emits `Zentra-Hub-v0.1.1-Windows-x64.zip` and `SHA256SUMS.txt` as the `zentra-hub-windows-release` workflow artifact. Its downstream job attaches a GitHub build provenance attestation to the ZIP. The workflow **does not** create or change a GitHub Release.
+The Windows workflow builds and tests the exact tagged commit. On every successful build it then packages the tested run's production output and emits `Zentra-Hub-v0.1.1-Windows-x64.zip` and `SHA256SUMS.txt` as the `zentra-hub-windows-release` workflow artifact. Independent disposable Windows jobs open the genuine published v0.1.0 and candidate production ZIPs in clean profiles. They require a native window and first-run WebView bridge, then close the exact process without creating a local account. Only a successful tag run attaches a GitHub build provenance attestation to the ZIP. The workflow **does not** create or change a GitHub Release.
 
 Use the tag run's artifact rather than rebuilding the binary independently after testing. Extract the outer GitHub Actions artifact ZIP, then verify the inner application ZIP and its provenance before publishing manually:
 

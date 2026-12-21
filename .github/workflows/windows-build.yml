@@ -8,7 +8,8 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  test-and-package:
+    name: Build, test and package Windows executable
     runs-on: windows-2022
     timeout-minutes: 12
     steps:
@@ -40,7 +41,6 @@ jobs:
           }
           .\package-release.ps1 @argsForPackage
       - name: Upload release candidate (no publication)
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: zentra-hub-windows-release
@@ -48,6 +48,62 @@ jobs:
             release-output/Zentra-Hub-v*-Windows-x64.zip
             release-output/SHA256SUMS.txt
           if-no-files-found: error
+  production-startup:
+    name: Production ZIP startup (${{ matrix.source }})
+    needs: test-and-package
+    runs-on: windows-2022
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [published, candidate]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Download the exact candidate archive
+        if: matrix.source == 'candidate'
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: zentra-hub-windows-release
+          path: candidate-output
+      - name: Verify and start pristine published v0.1.0 package
+        if: matrix.source == 'published'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $asset = Join-Path $env:RUNNER_TEMP 'Zentra-Hub-v0.1.0-Windows-x64.zip'
+          Invoke-WebRequest -Uri 'https://github.com/aliceinchainsz-hue/zentra-hub-community/releases/download/v0.1.0/Zentra-Hub-v0.1.0-Windows-x64.zip' -OutFile $asset -TimeoutSec 35
+          .\test-production-startup.ps1 -Archive $asset -Sha256 '1f10438b6ebbb96ac800d5f274e436b279cc01138f14f3d333a84d2e61edb0ee' -FileVersion '0.1.0.0'
+      - name: Verify and start actual production candidate
+        if: matrix.source == 'candidate'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $line = (Get-Content -LiteralPath 'candidate-output/SHA256SUMS.txt' -Raw).Trim()
+          if ($line -notmatch '^([a-f0-9]{64})  (Zentra-Hub-v([0-9]+[.][0-9]+[.][0-9]+)-Windows-x64[.]zip)$') {
+            throw 'Unexpected or missing candidate checksum line.'
+          }
+          $sha = $Matches[1]
+          $name = $Matches[2]
+          $version = $Matches[3] + '.0'
+          if (@(Get-ChildItem -LiteralPath 'candidate-output' -File).Count -ne 2) { throw 'Unexpected candidate artifact files.' }
+          .\test-production-startup.ps1 -Archive (Join-Path 'candidate-output' $name) -Sha256 $sha -FileVersion $version
+  build:
+    name: build
+    if: always()
+    needs: [test-and-package, production-startup]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require test, packaging and both production startups
+        env:
+          TEST_AND_PACKAGE: ${{ needs.test-and-package.result }}
+          PRODUCTION_STARTUP: ${{ needs.production-startup.result }}
+        run: |
+          test "$TEST_AND_PACKAGE" = success
+          test "$PRODUCTION_STARTUP" = success
+
   provenance:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: build
