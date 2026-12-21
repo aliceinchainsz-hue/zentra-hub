@@ -10,6 +10,13 @@ A local Windows workspace for projects, tasks, personal notes, and cash bookkeep
 
 Windows display language selects Turkish or English automatically. Other display languages use English. The [AI transfer prompt](AGENT-PROMPT.md) is always English.
 
+## Visual design
+
+The Windows interface started in v0.1.0 and is unchanged in v0.1.1. It uses the original Zentra charcoal glass surfaces, soft highlights, keyboard-visible controls, and Turkish/English visual hierarchy. This update is for repository security and traceable Windows packaging, not a visual redesign.
+
+For a versioned download, keep the ZIP and its SHA-256 manifest together. See the [release verification instructions](docs/RELEASE-CHECKLIST.md) for checksum and provenance verification. Windows code signing remains separate.
+
+
 ## Build from source
 
 Use Windows x64 with Node.js, PowerShell, and Visual Studio 2022 or its Build Tools with MSBuild and the desktop .NET toolchain:

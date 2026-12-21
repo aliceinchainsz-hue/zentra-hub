@@ -18,8 +18,8 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Zentra Hub")]
 [assembly: AssemblyProduct("Zentra Hub")]
 [assembly: AssemblyDescription("Zentra Hub")]
-[assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.1.1.0")]
+[assembly: AssemblyFileVersion("0.1.1.0")]
 
 internal static class Program
 {

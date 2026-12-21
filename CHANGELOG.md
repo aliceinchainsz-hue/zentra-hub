@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+- Keep the v0.1.0 visual design and application behavior unchanged.
+- Harden the GitHub contribution, private reporting and dependency-update workflow.
+- Pin CI actions by commit and prepare allowlisted, versioned Windows ZIPs with SHA-256 and build provenance from the tested tag.
+- Windows builds remain unsigned; Microsoft Edge WebView2 Runtime is still required.
+
+
 ## 0.1.0
 
 - Turkish and English interface selected by Windows display language.

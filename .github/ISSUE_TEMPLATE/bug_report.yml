@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a reproducible non-security problem with synthetic data.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: This form is public. Do not include real records, exports, backup files, passwords, tokens, private URLs, personal details or screenshots containing them.
+  - type: input
+    id: environment
+    attributes:
+      label: Version and Windows build
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and result
+      description: Describe what you expected and observed using only synthetic or empty data.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Public disclosure check
+      options:
+        - label: I removed personal data, credentials, real finance entries and backups.
+          required: true
