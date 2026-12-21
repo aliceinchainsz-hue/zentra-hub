@@ -1,10 +1,15 @@
-name: Exact pre-release Windows ZIP workflow
+name: Exact reviewed main ZIP workflow
 on:
   push:
     branches: [verification/hub-v0.1.1-production-workflow]
+    paths: ['.github/workflows/hub-production-workflow.yml', 'test-production-workflow.ps1']
 permissions:
   actions: read
   contents: read
+env:
+  EXPECTED_MAIN: 'ec6a72c430380f8226e8035e26336df5ed97caf4'
+  EXPECTED_MAIN_RUN: '50915514300'
+  EXPECTED_SHA256: '314a547a9bb42bcf30f91e5487d3ceb4ab3bd121758e88c8dcccbba7c867ba00'
 jobs:
   exact-production-zip:
     runs-on: windows-2022
@@ -13,20 +18,37 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verify candidate workflow provenance
+      - name: Verify reviewed main and exact packaging job
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/50900919317" | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $run.head_sha -cne '394ae612f3464e4759236bee0602c0ab23c81e60' -or $run.conclusion -cne 'success') { throw 'Unexpected source workflow run.' }
+          $repo = 'aliceinchainsz-hue/zentra-hub-community'
+          if ($env:GITHUB_REPOSITORY -cne $repo) { throw 'Unexpected proof repository.' }
+          $main = gh api "repos/$repo/branches/main" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$main.protected -or $main.commit.sha -cne $env:EXPECTED_MAIN) { throw 'Reviewed protected main has changed.' }
+          $run = gh api "repos/$repo/actions/runs/$env:EXPECTED_MAIN_RUN" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $run.repository.full_name -cne $repo -or $run.head_branch -cne 'main' -or
+              $run.head_sha -cne $env:EXPECTED_MAIN -or $run.event -cne 'push' -or
+              $run.path -cnotin @('.github/workflows/windows-build.yml','.github/workflows/windows-build.yml@refs/heads/main')) { throw 'Unexpected reviewed main workflow run.' }
+          $jobs = gh api "repos/$repo/actions/runs/$env:EXPECTED_MAIN_RUN/jobs" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read packaging job status.' }
+          $packaging = @($jobs.jobs | Where-Object { $_.name -ceq 'Build, test and package Windows executable' -and $_.head_sha -ceq $env:EXPECTED_MAIN -and $_.conclusion -ceq 'success' })
+          if ($packaging.Count -ne 1) { throw 'Expected the successful packaging job for exact reviewed main.' }
+          # This independent clean-run proof does not replace the source run's required aggregate,
+          # or claim any tag attestation or published Release provenance.
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
         with:
           name: zentra-hub-windows-release
-          path: original-candidate
-          run-id: '50900919317'
+          path: main-artifact
+          run-id: ${{ env.EXPECTED_MAIN_RUN }}
           github-token: ${{ github.token }}
-      - name: Exercise the unchanged production app in a disposable Windows profile
+      - name: Run main ZIP native clean profile and backup restore
         shell: powershell
-        run: .\test-production-workflow.ps1 -Archive .\original-candidate\Zentra-Hub-v0.1.1-Windows-x64.zip -Sha256 fc854adc2a7436953e39c971671aca9b62aa9eb72f582c956bcfb8b05ca91d1c
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = 'Zentra-Hub-v0.1.1-Windows-x64.zip'
+          $rows = @(Get-Content -LiteralPath 'main-artifact/SHA256SUMS.txt')
+          if ($rows.Count -ne 1 -or $rows[0] -cne ($env:EXPECTED_SHA256 + '  ' + $zip)) { throw 'Unexpected artifact manifest.' }
+          .\test-production-workflow.ps1 -Archive (Join-Path 'main-artifact' $zip) -Sha256 $env:EXPECTED_SHA256
