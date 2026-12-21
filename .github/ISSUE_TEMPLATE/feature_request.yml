@@ -1,0 +1,11 @@
+name: Feature request
+description: Suggest a non-security improvement without sharing any private data.
+title: "[Feature]: "
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should change and why?
+      description: Keep examples synthetic. Never include real records, credentials or backups in public forms.
+    validations:
+      required: true

@@ -10,3 +10,5 @@ Baseline: the existing project family uses separate quick-start, documentation, 
 - Publication: MIT, matching copyright credit for this project family. Use a separate public repository on the maintainer’s existing account. Create a fresh history without the private development repository or private author metadata. Verify the public repo and release contents after publishing.
 
 Do not claim a green gate without corresponding evidence. Do not publish while a gate is open.
+
+For further releases, follow the [release acceptance checklist](docs/RELEASE-CHECKLIST.md).

@@ -4,4 +4,4 @@ Zentra Hub does not transmit local records or submit payments. The sign-in scree
 
 AI suggestions are untrusted proposals. Only data explicitly selected and approved in the local interface is applied. No AI provider API is called, no arbitrary command or file editing is supported, and evidence text is never automatically opened as a URL. Keep examples synthetic.
 
-For vulnerabilities, use the project repository private security reporting once enabled. Do not post real financial entries, passwords, or personal records publicly.
+[Report vulnerabilities privately on GitHub](https://github.com/aliceinchainsz-hue/zentra-hub-community/security/advisories/new). Include the version, steps to reproduce with synthetic data, and impact. Do not file a public issue or attach real financial entries, backups, passwords, tokens, or personal records.

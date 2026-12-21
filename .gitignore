@@ -27,3 +27,5 @@ scratch/
 /.packages/
 /qa-output/
 /qa-*.png*
+
+/release-output/
