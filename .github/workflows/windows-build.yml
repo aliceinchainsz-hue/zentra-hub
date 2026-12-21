@@ -31,16 +31,21 @@ jobs:
         shell: pwsh
         run: .\test-windows.ps1
       - name: Package verified Windows build
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
-        run: .\package-release.ps1
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $argsForPackage = @{}
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_TYPE -eq 'tag') {
+            $argsForPackage.ExpectedTag = $env:GITHUB_REF_NAME
+          }
+          .\package-release.ps1 @argsForPackage
       - name: Upload release candidate (no publication)
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: zentra-hub-windows-release
           path: |
-            release-output/Zentra-Hub-Windows-x64.zip
+            release-output/Zentra-Hub-v*-Windows-x64.zip
             release-output/SHA256SUMS.txt
           if-no-files-found: error
   provenance:
@@ -63,4 +68,4 @@ jobs:
       - name: Record build provenance for the package
         uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
-          subject-path: release-output/Zentra-Hub-Windows-x64.zip
+          subject-path: release-output/Zentra-Hub-v*-Windows-x64.zip
