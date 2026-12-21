@@ -63,8 +63,12 @@ function Click-Control([string]$label,[string[]]$names,[string]$id){
   $node=Find-Control $label $names $id $T::Button
   $p=$null
   try {
-   if(!$node.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern,[ref]$p)){return $false}
-   $p.Invoke()
+   if($node.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern,[ref]$p)){$p.Invoke();return $true}
+   if($node.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern,[ref]$p)){$p.Toggle();return $true}
+   if($node.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern,[ref]$p)){$p.Select();return $true}
+   $node.SetFocus()
+   if(!$node.Current.HasKeyboardFocus){return $false}
+   [System.Windows.Forms.SendKeys]::SendWait(' ')
    return $true
   } catch [System.Windows.Automation.ElementNotAvailableException] {return $false}
  }
