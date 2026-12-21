@@ -1,0 +1,32 @@
+name: Exact pre-release Windows ZIP workflow
+on:
+  push:
+    branches: [verification/hub-v0.1.1-production-workflow]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  exact-production-zip:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify candidate workflow provenance
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/50900919317" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $run.head_sha -cne '394ae612f3464e4759236bee0602c0ab23c81e60' -or $run.conclusion -cne 'success') { throw 'Unexpected source workflow run.' }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: zentra-hub-windows-release
+          path: original-candidate
+          run-id: '50900919317'
+          github-token: ${{ github.token }}
+      - name: Exercise the unchanged production app in a disposable Windows profile
+        shell: powershell
+        run: .\test-production-workflow.ps1 -Archive .\original-candidate\Zentra-Hub-v0.1.1-Windows-x64.zip -Sha256 fc854adc2a7436953e39c971671aca9b62aa9eb72f582c956bcfb8b05ca91d1c
