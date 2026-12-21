@@ -11,7 +11,7 @@ permissions:
 
 env:
   # Pin reviewed, immutable inputs for the selected verification phase.
-  PHASE: 'tag'
+  PHASE: 'published'
   EXPECTED_TAG: 'v0.1.1'
   EXPECTED_COMMIT: 'ec6a72c430380f8226e8035e26336df5ed97caf4'
   EXPECTED_TAG_RUN: '50927730213'
