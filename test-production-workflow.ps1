@@ -111,6 +111,7 @@ function Read-SeededBalance {
 try {
  Start-Owned
  New-Account 'ci-board-first'
+ Write-Host 'PASS fresh local account via production UI.'
  Click-Control (Find-Control 'Sidebar add project' @('Add project') 'plus' $T::Button)
  Set-Control (Find-Control 'Project name' @('Project name') '' $T::Edit) $fixture
  # After dialog opening locate submit only within the modal (background may still expose "Add project").
@@ -125,6 +126,7 @@ try {
    }
    $false
  }
+ Write-Host 'PASS synthetic project saved and opened via production UI.'
  Click-Control (Find-Control 'Local data' @('Local data','Local data and backups') '' $T::Button)
  Click-Control (Find-Control 'Create board backup' @('Create backup') '' $T::Button)
  $board=Await 'Production three-file backup' {
@@ -136,10 +138,10 @@ try {
     } | Select-Object -First 1
   }
  }
- # Escape closes only the owning modal; do not send input to any outside target.
+ Write-Host 'PASS native board created a complete three-file backup.'
  Click-Control (Find-Control 'Close local data dialog' @('Close') '' $T::Button)
  Open-Ledger
- Click-Control (Find-Control 'Opening balance editor' @('Enter opening balances') '' $T::Button)
+ Click-Control (Find-Control 'Opening balance editor' @('Enter opening balance','Enter opening balances','Opening balance') '' $T::Button)
  $amount=Find-Control 'TRY opening balance' @('TRY','Turkish lira') '' $T::Edit
  Set-Control $amount '120.50'
  Click-Control (Find-Control 'Save opening balance' @('Save') '' $T::Button)
@@ -147,10 +149,12 @@ try {
  Read-SeededBalance
  Click-Control (Find-Control 'Accounting settings tab' @('Settings') '' $T::Button)
  Click-Control (Find-Control 'Back up ledger' @('Back up ledger') '' $T::Button)
+ Write-Host 'PASS recorded synthetic TRY balance via production UI.'
  $ledger=Await 'Production ledger backup written' {
   $path=Join-Path $profilePath 'Data\Muhasebe\Yedek'
   if(Test-Path -LiteralPath $path){Get-ChildItem -LiteralPath $path -File -Filter '*.json' | Select-Object -First 1}
  }
+ Write-Host 'PASS native ledger backup file written.'
  $boardRel=$board.FullName.Substring($profilePath.Length+1)
  $ledgerRel=$ledger.FullName.Substring($profilePath.Length+1)
  Stop-Owned
@@ -183,7 +187,8 @@ try {
  Write-Output ('PASS production ZIP '+$Sha256+': new account, native project, board and ledger backups, second-profile restore with UI readback.')
 } catch {
  Write-Warning $_.Exception.Message
- $window=Get-Window
+ $window=$null
+ if($script:owned -and !$script:owned.HasExited){$window=Get-Window}
  if($window){
    $window.FindAll($tree,$always) | ForEach-Object {
       $c=$_.Current
