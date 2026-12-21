@@ -1,0 +1,128 @@
+
+:root{color-scheme:dark;color:#ecf0f6;--dark:#f6f8fb;--blue:#a7cfff;--muted:#b6c1d0;--rule:1px solid #d5e6ff1b;--shadow:inset 0 1px 1px #ffffff1c,inset 0 -1px 2px #e3efff08,0 16px 35px #04070f28,0 2px 6px #0309141a;--surface:linear-gradient(131deg,rgba(49,56,68,.84),rgba(23,29,38,.82) 55%,rgba(30,38,50,.84))}
+body{background:#151a20}
+*{scrollbar-color:#b6d4f341 transparent}
+.glass,.feed{background:var(--surface);border:1px solid #dce8fa2b;border-top-color:#f6fbff4a;border-left-color:#d8e8ff38;backdrop-filter:blur(27px) saturate(116%)}
+aside.glass{background:linear-gradient(149deg,#e2f1ff21,#1c253557 46%,#10172285);border-color:#e7f3ff38;border-top-color:#ebf7ff69;backdrop-filter:blur(20px) saturate(112%)}
+aside button:not(.bare),.foot button:not(.bare){color:#ecf2fc}
+aside button:hover,.bare:hover,.cancel:hover,.task:hover,.projectRow:hover,.mini:hover,.noteRow:hover,.event:is(button):hover,.filter:hover{background:#f3f7ff0e;box-shadow:inset 0 0 0 1px #ffffff0d}
+nav button[aria-current],#favorites button[aria-current],.filter[aria-pressed=true],.chosen{background:linear-gradient(125deg,#ffffff32,#eff7ff16 74%,#c9deff24);box-shadow:inset 0 1px 1px #ffffff52,inset 0 0 0 1px #e3f2ff29,inset 0 -1px 2px #f6fbff16,0 5px 14px #00000024;color:white}
+.railTitle,#eyebrow,.sort,.paneHead h2>svg,.day,.eventMeta,.projectLabel,.priority,.chevron,.infoBlock h3,.fields label{color:#c1cddd}
+.pict,.bullet{background:linear-gradient(150deg,#ffffff17,#1418240d),var(--tint);box-shadow:inset 0 1px 1px #ffffff30,inset 0 0 0 1px #ffffff14,0 2px 4px #060c1619}
+.app{--ink:#9ecbff;--tint:#285ca073}
+.web{--ink:#82dfce;--tint:#18796955}
+.design{--ink:#d0affc;--tint:#693f9c72}
+.profiles{--ink:#a9bdff;--tint:#394fa871}
+.cloud{--ink:#f5c18f;--tint:#9560346b}
+.misc{--ink:#b4d2ea;--tint:#4a6a8161}
+.search.glass{background:#14192383;color:#cbd4df;border-color:#ffffff38;box-shadow:inset 0 1px 1px #ffffff26,0 3px 11px #080e1815;border-radius:22px}
+.search input,.fields input,.fields select,textarea,#scope{color:#f8faff}
+.search input::placeholder{color:#c7d1df}
+kbd{background:#eff6ff0e;box-shadow:inset 0 0 0 1px #ffffff29;color:#d1dbeb}
+.blue{border-radius:23px;background:linear-gradient(168deg,#fcfdff,#cfdff3);color:#11243b;box-shadow:0 4px 15px #080e2029,inset 0 2px 1px #ffffffc9,inset 0 -1px 2px #aec0d5}
+.blue:hover{background:white;box-shadow:0 4px 16px #eaf6ff24}
+.active{--status:#9bc6ff}.waiting{--status:#f5c782}.blocked{--status:#ffa6ad}.done{--status:#8fe2c3}
+.filter{color:#dce6f2;border-radius:22px}
+.filter svg{filter:drop-shadow(0 1px 2px #0001)}
+#filters{margin:0 0 1px}
+.high{color:#ffb49b}.high svg{fill:#ffb49b;stroke:#ffb49b}
+.nextLine,.eventTitle,.fields p,.infoBlock small{color:#dbe2ed}
+.nextLine svg,.factLine,.evidence{color:#b1bfd0}
+.factLine svg{color:#87d4bd}
+.paneHead{color:#c6d2df}
+.event:has(+.event):before{background:#c5daf12e}
+.eventTitle{font-weight:490}
+.feed{background:linear-gradient(147deg,#373941bf,#171d27d9 52%,#202b3bdb)}
+dialog.glass{background:linear-gradient(133deg,#313945fa,#171c25f8);box-shadow:0 24px 80px #04081270,inset 0 1px 1px #f5faff33}
+dialog::backdrop{background:#090d1466}
+.fields input,textarea,.fields select,#scope,.fields select:disabled{background:#0f15217d;border-color:#deeaff2d}
+option{color:#e6edf7;background:#1e293b}
+.fields code,.backupResult{background:#1b2330;color:#c7def8}
+.formError,.danger{color:#ffabb7}
+#toast{background:#dceaff;color:#13233b}
+:focus-visible,.sort:focus-within,.search:focus-within{outline-color:#94c8ff!important}
+nav button:not(.bare),#favorites button{border-radius:21px}
+@keyframes settle{from{opacity:.66;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes lens{from{transform:scale(.965)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:no-preference){
+ #body>.enter,dialog[open]{animation:settle .24s cubic-bezier(.17,.8,.23,1)}
+ .filter[aria-pressed=true],nav button[aria-current],#favorites button[aria-current]{animation:lens .26s cubic-bezier(.17,.84,.32,1)}
+}
+
+:root{font-family:"Segoe UI",sans-serif}
+h1,h2,.taskTitle,.brand{font-family:"Segoe UI",sans-serif;font-weight:600;letter-spacing:-.018em}
+h1{letter-spacing:-.032em}.brand{letter-spacing:-.03em}
+.taskTitle{letter-spacing:-.011em}
+.eventTitle{font-weight:400}
+#favorites button,aside button:not(.bare),.foot button:not(.bare){font-weight:500}
+#favorites button[aria-current],nav button[aria-current]{font-weight:600}
+@media(prefers-reduced-motion:no-preference){.reveal{animation:settle .2s ease-out}}
+@media(max-height:660px){.task{padding-block:9px}}
+@media(min-width:1251px) and (max-height:875px){.task{padding-block:17px}}
+@media(max-width:810px){.split:not(.notebook) .pane{overflow:hidden}.split:not(.notebook) .scroller{overflow:visible}.split:not(.notebook) .stream{background:#1b212b52}}
+
+/* Moving selection light stays independent of the rebuilt labels. */
+#nav,#favorites,#filters{position:relative;isolation:isolate}
+#nav button,#favorites button,#filters button{position:relative;z-index:1}
+.selectionLens{position:absolute;top:0;left:0;pointer-events:none;opacity:0;border-radius:21px;width:0;height:0;
+ background:linear-gradient(125deg,#ffffff32,#eff7ff16 74%,#c9deff24);
+ box-shadow:inset 0 1px 1px #ffffff52,inset 0 0 0 1px #e3f2ff29,inset 0 -1px 2px #f6fbff16,0 5px 14px #00000024}
+.selectionLens.visible{opacity:1}
+#nav button[aria-current],#favorites button[aria-current],#filters button[aria-pressed=true]{background:transparent;box-shadow:none;animation:none}
+@keyframes paneArrival{from{opacity:.76;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes contextArrival{from{opacity:.73;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes modalArrival{from{opacity:0;transform:translateY(9px) scale(.984)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes backdropArrival{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .selectionLens{transition:translate 300ms cubic-bezier(.22,.75,.25,1),width 300ms cubic-bezier(.22,.75,.25,1),height 300ms cubic-bezier(.22,.75,.25,1),opacity 135ms ease-out}
+ .selectionLens:not(.visible){transition:opacity 100ms ease-out}
+ #body>.enter{animation:paneArrival 260ms cubic-bezier(.22,.75,.25,1)}
+ .contextArrival{animation:contextArrival 230ms cubic-bezier(.22,.75,.25,1)}
+ dialog[open]{animation:modalArrival 255ms cubic-bezier(.22,.75,.25,1)}
+ dialog[open]::backdrop{animation:backdropArrival 190ms ease-out}
+ button{transition:transform 165ms cubic-bezier(.22,.75,.25,1),background-color 150ms ease,box-shadow 150ms ease}
+ button:active:not(:disabled){transform:scale(.982);transition-duration:80ms}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ button:active{transform:none!important}
+}
+@media(forced-colors:active){
+ .selectionLens{background:transparent;box-shadow:none;border:2px solid Highlight}
+ #nav button[aria-current],#favorites button[aria-current],#filters button[aria-pressed=true]{color:Highlight}
+}
+
+/* A single lens spans primary navigation and projects; filters have their own rail. */
+aside .selectionLens[data-lens=sidebar]{z-index:0}
+aside #nav,aside #favorites,aside .railTitle,aside .foot,aside .brand{position:relative;z-index:1}
+@media(prefers-reduced-motion:no-preference){
+ .selectionLens[data-lens=sidebar]{transition:translate 290ms cubic-bezier(.22,.75,.25,1),width 290ms cubic-bezier(.22,.75,.25,1),height 290ms cubic-bezier(.22,.75,.25,1),opacity 130ms ease-out}
+}
+
+/* The editor and verified save feedback use the same quiet glass motion. */
+#editor[aria-busy=true] .blue{opacity:.88}
+.saveOrb{display:block;width:11px;height:11px;border:1px solid currentColor;border-left-color:transparent;border-radius:50%;flex:0 0 auto}
+@keyframes saveSpin{to{transform:rotate(360deg)}}
+@keyframes taskSaved{from{opacity:.75;transform:translateY(4px);background-color:#e2eeff26}to{opacity:1;transform:translateY(0);background-color:transparent}}
+@media(prefers-reduced-motion:no-preference){
+ .saveOrb{animation:saveSpin 760ms linear infinite}
+ .savedTask{animation:taskSaved 320ms cubic-bezier(.22,.75,.25,1) both}
+}
+
+aside.glass{position:relative}
+
+@media(prefers-reduced-motion:no-preference){
+ .selectionLens[data-lens=sidebar]{transition:translate 335ms cubic-bezier(.27,.6,.28,1),width 335ms cubic-bezier(.27,.6,.28,1),height 335ms cubic-bezier(.27,.6,.28,1),opacity 130ms ease-out}
+}
+
+.welcome .welcomeCard{width:min(390px,calc(100vw - 32px));max-width:100%;padding:clamp(25px,4vw,46px);text-align:center;display:grid;justify-items:center;gap:12px}
+.welcome .welcomeCard .welcomeMark{display:block;width:60px;height:60px;margin:0 auto 3px}
+.welcome .welcomeCard h1{font-size:clamp(30px,4.7vw,48px);line-height:1.15;white-space:normal;margin:0;text-align:center}
+.welcome .welcomeCard .welcomeForm{width:100%;display:grid;gap:12px;margin:6px 0 0;text-align:left}
+.welcome .welcomeCard .welcomeForm button{justify-self:stretch;width:100%;margin:1px 0 0}
+.welcome .welcomeCard #authError:empty{display:none}
+.welcome .welcomeCard #welcomeSubtitle{font-size:13px;line-height:1.4;text-align:center;margin:0}
+.welcome .welcomeCard label[hidden],.welcome .welcomeCard [hidden]{display:none!important}
+.welcome #authError:not(:empty){margin:0;line-height:1.3}
+
+.welcome .welcomeCard h1{overflow:visible;text-overflow:clip}

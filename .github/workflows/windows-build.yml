@@ -1,0 +1,28 @@
+name: Windows build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build from pinned dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\get-webview2-sdk.ps1
+          node .\assemble.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'HTML assembly failed' }
+          .\build.ps1
+          foreach ($f in @('Zentra Hub.exe','Microsoft.Web.WebView2.Core.dll','WebView2Loader.dll','LICENSE','WEBVIEW2-LICENSE.txt','WEBVIEW2-NOTICE.txt')) {
+            if (!(Test-Path -LiteralPath (Join-Path 'dist' $f) -PathType Leaf)) { throw "Missing distribution file: $f" }
+          }
+          Get-FileHash -LiteralPath 'dist/Zentra Hub.exe' -Algorithm SHA256
+      - name: Exercise isolated Windows profiles
+        shell: pwsh
+        run: .\test-windows.ps1

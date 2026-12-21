@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="SYSTEM_UI_LANG">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zentra Hub</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div class="vista" aria-hidden="true"></div>
+<section class="welcome" id="welcome" aria-labelledby="welcomeTitle">
+<div class="glass welcomeCard">
+<img class="welcomeMark" src="LOGO" width="60" height="60" alt="Zentra Hub">
+<h1 id="welcomeTitle">Hoş geldiniz</h1>
+<p id="welcomeSubtitle" hidden></p>
+<form id="welcomeForm" class="welcomeForm">
+<label id="localUserWrap" hidden><span id="localUserLabel">Kullanıcı adı</span><input name="username" id="localUsername" autocomplete="username" maxlength="32"></label>
+<label><span id="localPasswordLabel">Parola</span><input id="authPassword" name="password" type="password" required maxlength="128" autocomplete="off"></label>
+<label id="authConfirmationWrap" hidden><span id="localConfirmLabel">Parolayı doğrula</span><input id="authConfirmation" name="confirmation" type="password" maxlength="128" autocomplete="new-password"></label>
+<p id="authError" role="alert"></p>
+<button class="blue" id="welcomeEnter" type="submit" disabled>Giriş yap</button>
+</form>
+</div></section>
+<div class="shell" hidden>
+<aside class="glass">
+<div class="brand"><img src="LOGO" width="40" height="40" alt=""><span>Zentra Hub</span></div>
+<nav id="nav" aria-label="Çalışma alanı"></nav>
+<div class="railTitle"><span>Projelerim</span><button data-do="addProject" class="bare" title="Proje ekle" aria-label="Proje ekle" id="plus"></button></div>
+<div id="favorites"></div>
+<div class="foot" id="foot"></div>
+</aside>
+<main>
+<header><div class="heading"><div id="eyebrow"></div><h1 id="title">Genel bakış</h1></div>
+<div class="actions">
+<label class="search glass"><span id="magnify"></span><input type="search" id="query" maxlength="120" placeholder="Panoda ara" aria-label="Ara" autocomplete="off"><kbd>Ctrl K</kbd></label>
+<button id="primary" class="blue"></button>
+</div></header>
+<div id="filters"></div>
+<div id="body" tabindex="-1"><section class="glass empty">Kayıtlar açılıyor…</section></div>
+</main>
+</div>
+<section class="financeRoom" id="financeRoom" aria-label="Muhasebe çalışma alanı" hidden><div class="glass financeHeader" id="financeHeader"></div><div id="financeBody" tabindex="0" role="region" aria-label="Muhasebe içeriği"></div></section>
+<div id="error" role="alert" hidden></div>
+<dialog id="editor" class="glass"></dialog>
+<dialog id="confirm" class="glass"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>/*JS*/</script>
+</body></html>
