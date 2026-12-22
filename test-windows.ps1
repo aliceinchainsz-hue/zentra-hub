@@ -19,6 +19,9 @@ $cash="$base\cash"
 .\build.ps1 -Test -OutDir $cash -WebView2SdkPath $Sdk
 .\capture.ps1 -Name "qa-cash-$tag" -Preview $cash -Scenario community-cash-test
 .\capture.ps1 -Name "qa-cash-reopen-$tag" -Preview $cash -Scenario community-cash-reopen-test
+$visual="$base\visual"
+.\build.ps1 -Test -OutDir $visual -WebView2SdkPath $Sdk
+.\capture.ps1 -Name "qa-visual-$tag" -Preview $visual -Scenario community-visual-polish-test
 $from=Join-Path $base 'tr\Test\Data'
 $restore="$base\restore"
 .\build.ps1 -Test -OutDir $restore -WebView2SdkPath $Sdk

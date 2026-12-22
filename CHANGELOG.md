@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Improve project icon contrast across the dark interface.
+- Use the same workspace background on the accounting screen.
+- Restore cash deposits from the accounting interface.
+
 ## 0.1.1
 
 - Keep the v0.1.0 visual design and application behavior unchanged.
