@@ -15,6 +15,10 @@ $bridge="$base\bridge"
 .\build.ps1 -Test -OutDir $bridge -WebView2SdkPath $Sdk
 .\capture.ps1 -Name "qa-bridge-$tag" -Preview $bridge -Scenario community-bridge-test
 .\capture.ps1 -Name "qa-reopen-$tag" -Preview $bridge -Scenario community-reopen-test
+$cash="$base\cash"
+.\build.ps1 -Test -OutDir $cash -WebView2SdkPath $Sdk
+.\capture.ps1 -Name "qa-cash-$tag" -Preview $cash -Scenario community-cash-test
+.\capture.ps1 -Name "qa-cash-reopen-$tag" -Preview $cash -Scenario community-cash-reopen-test
 $from=Join-Path $base 'tr\Test\Data'
 $restore="$base\restore"
 .\build.ps1 -Test -OutDir $restore -WebView2SdkPath $Sdk

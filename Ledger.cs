@@ -49,7 +49,7 @@ internal sealed class Ledger
     }
     public Ledger(string path) { root=Path.Combine(path,"Muhasebe"); }
     public static JavaScriptSerializer Json() { return new JavaScriptSerializer{MaxJsonLength=FileLimit,RecursionLimit=24}; }
-    public static bool Allowed(string op) { return new[]{"ledgerRead","ledgerOpen","ledgerSettings","ledgerPlan","ledgerSettle","ledgerReject","ledgerFx","ledgerCorrection","ledgerBudget","ledgerImport","ledgerBackup","ledgerValidateBackup"}.Contains(op); }
+    public static bool Allowed(string op) { return new[]{"ledgerRead","ledgerDeposit","ledgerOpen","ledgerSettings","ledgerPlan","ledgerSettle","ledgerReject","ledgerFx","ledgerCorrection","ledgerBudget","ledgerImport","ledgerBackup","ledgerValidateBackup"}.Contains(op); }
     static InvalidOperationException Error(string msg) { return new InvalidOperationException(msg); }
     static string S(Map o,string k,int limit,bool optional=false) {
         object raw; if(o==null||!o.TryGetValue(k,out raw)||!(raw is string)){if(optional)return "";throw Error("Gerekli alan eksik: "+k);}
@@ -118,6 +118,13 @@ internal sealed class Ledger
     static void Respond(Book b,Map r,string op,string key,DateTimeOffset now){
         var today=Day(now.Date);
         switch(op){
+        case "ledgerDeposit":{
+            var title=S(r,"title",150);
+            var currency=Currency(S(r,"currency",3));
+            var amount=N(r,"amount");
+            if(amount<1)throw Error("Tutar pozitif olmalı.");
+            Add(b,"deposit-"+key,null,today,now,"received",amount,true,currency,title,key);
+            return;}
         case "ledgerOpen":{
             if(b.opening.Count>0)throw Error("Açılış bakiyesi artık değiştirilemez. Düzeltme hareketi kullanın.");
             foreach(var c in new[]{"TRY","USD","EUR"})b.opening[c]=N(r,c);
