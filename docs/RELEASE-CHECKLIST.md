@@ -18,10 +18,10 @@ Use the tag run's artifact rather than rebuilding the binary independently after
 ~~~powershell
 Get-FileHash .\Zentra-Hub-v0.1.1-Windows-x64.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
-gh attestation verify .\Zentra-Hub-v0.1.1-Windows-x64.zip --repo aliceinchainsz-hue/zentra-hub-community
+gh attestation verify .\Zentra-Hub-v0.1.1-Windows-x64.zip --repo aliceinchainsz-hue/zentra-hub-community --signer-workflow aliceinchainsz-hue/zentra-hub-community/.github/workflows/windows-build.yml --source-ref refs/tags/v0.1.1 --source-digest ec6a72c430380f8226e8035e26336df5ed97caf4
 ~~~
 
-Match the provenance workflow/ref and source commit to the intended tag. The attestation and SHA-256 are not Windows executable signing. If the executable remains unsigned, disclose that in release notes. Validate unzip, first run (TR/EN with clean profiles), and backup/restore with synthetic data.
+Download v0.1.1 from the [current release page](https://github.com/aliceinchainsz-hue/zentra-hub/releases/tag/v0.1.1). This artifact was signed before the repository was renamed; its certificate permanently records `aliceinchainsz-hue/zentra-hub-community`, so the v0.1.1 command uses that historical name. For tags built after the rename, use `aliceinchainsz-hue/zentra-hub` and match the signer workflow, tag and source commit to the intended release. The attestation and SHA-256 are not Windows executable signing. If the executable remains unsigned, disclose that in release notes. Validate unzip, first run (TR/EN with clean profiles), and backup/restore with synthetic data.
 
 ## Pinned WebView2 SDK
 
