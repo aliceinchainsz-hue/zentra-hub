@@ -247,6 +247,7 @@ html[lang="en"] .financeTabs:before{content:"Accounting"}
 .fdReference .fdMetrics strong{font-size:clamp(10px,1.17vw,17px)}
 .fdReference .fdTop .fdBalanceHero{white-space:nowrap;overflow:hidden;font-size:10px}
 .fdReference .fdTop .fdBalanceHero h1{font-size:clamp(18px,2.35vw,38px)}
+.fdReference .fdTop .fdBalanceHero [data-do=ledgerDeposit]{min-height:28px;max-width:100%;padding:3px 10px;white-space:normal;line-height:1.15;overflow-wrap:anywhere}
 
 .financeRoom{--sub:#d6dfed}
 .financeRoom .fdReference .finGlass{background:linear-gradient(133deg,#c9d5e928,#59687930 30%,#111827be 67%,#92a8c32b);border-color:#deebfa64;border-top-color:#ecf5ff88}

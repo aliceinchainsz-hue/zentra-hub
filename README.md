@@ -12,7 +12,7 @@ Windows display language selects Turkish or English automatically. Other display
 
 ## Visual design
 
-The Windows interface started in v0.1.0 and is unchanged in v0.1.1. It uses the original Zentra charcoal glass surfaces, soft highlights, keyboard-visible controls, and Turkish/English visual hierarchy. This update is for repository security and traceable Windows packaging, not a visual redesign.
+The Windows interface uses Zentra charcoal glass surfaces, keyboard-visible controls, and Turkish and English labels. Since v0.1.2, project icons have stronger contrast, Accounting shares the workspace backdrop, and the cash screen can record confirmed deposits without changing opening balances.
 
 For a versioned download, keep the ZIP and its SHA-256 manifest together. See the [release verification instructions](docs/RELEASE-CHECKLIST.md) for checksum and provenance verification. Windows code signing remains separate.
 

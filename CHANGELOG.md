@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 - Improve project icon contrast across the dark interface.
 - Use the same workspace background on the accounting screen.
