@@ -15,6 +15,16 @@ $bridge="$base\bridge"
 .\build.ps1 -Test -OutDir $bridge -WebView2SdkPath $Sdk
 .\capture.ps1 -Name "qa-bridge-$tag" -Preview $bridge -Scenario community-bridge-test
 .\capture.ps1 -Name "qa-reopen-$tag" -Preview $bridge -Scenario community-reopen-test
+$cash="$base\cash"
+.\build.ps1 -Test -OutDir $cash -WebView2SdkPath $Sdk
+.\capture.ps1 -Name "qa-cash-$tag" -Preview $cash -Scenario community-cash-test
+.\capture.ps1 -Name "qa-cash-reopen-$tag" -Preview $cash -Scenario community-cash-reopen-test
+$cashCompact="$base\cash-compact"
+.\build.ps1 -Test -OutDir $cashCompact -WebView2SdkPath $Sdk
+.\capture.ps1 -Name "qa-cash-compact-$tag" -Preview $cashCompact -Scenario community-cash-test -Width 900 -Height 650 -Scale '1.25'
+$visual="$base\visual"
+.\build.ps1 -Test -OutDir $visual -WebView2SdkPath $Sdk
+.\capture.ps1 -Name "qa-visual-$tag" -Preview $visual -Scenario community-visual-polish-test
 $from=Join-Path $base 'tr\Test\Data'
 $restore="$base\restore"
 .\build.ps1 -Test -OutDir $restore -WebView2SdkPath $Sdk
