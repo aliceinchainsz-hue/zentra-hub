@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Update the pinned Microsoft WebView2 SDK to 1.0.4402.50 with a verified package checksum.
+- Keep the Windows Evergreen Runtime separate; no changes to local data, account, or ledger formats.
+
 ## 0.1.2
 
 - Improve project icon contrast across the dark interface.
